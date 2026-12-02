@@ -1,0 +1,214 @@
+/* Sunset Ridge Grand Prix — interface styling. One job: the menus, the
+   HUD panels and the overlays that sit off the road. The track itself is
+   drawn on canvas. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: #10151c;
+  font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+  color: #f5f1e8;
+}
+
+#stage {
+  position: relative;
+  width: 1280px;
+  height: 800px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #7fae56;
+}
+
+#game { display: block; width: 1280px; height: 800px; }
+
+.hidden { display: none !important; }
+
+/* --- HUD: panels pinned to the edges, never over the road ------------- */
+#hud { position: absolute; inset: 0; pointer-events: none; }
+
+.hud-panel {
+  position: absolute;
+  background: rgba(12, 18, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  padding: 10px 14px;
+  backdrop-filter: blur(2px);
+}
+
+.hud-left { top: 14px; left: 14px; }
+.hud-center { top: 14px; left: 50%; transform: translateX(-50%); text-align: center; }
+.hud-right { top: 14px; right: 14px; text-align: right; }
+
+.hud-big { font-size: 26px; font-weight: 800; letter-spacing: 1px; color: #ffcf3d; }
+.hud-mid { font-size: 20px; font-weight: 700; }
+.hud-small { font-size: 13px; color: #cfd8dc; letter-spacing: 1px; }
+.hud-speed { font-size: 34px; font-weight: 800; line-height: 1; }
+.hud-speed .hud-unit { font-size: 15px; color: #cfd8dc; }
+
+#minimap {
+  display: block;
+  margin-top: 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+#hud-message {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.9);
+  font-size: 54px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #ffcf3d;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), 0 0 26px rgba(255, 207, 61, 0.5);
+  opacity: 0;
+  transition: opacity 0.18s, transform 0.18s;
+}
+#hud-message.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+/* --- Start lights ------------------------------------------------------ */
+#lights {
+  position: absolute;
+  top: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 18px;
+  background: rgba(12, 18, 24, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  padding: 14px 22px;
+}
+#lights .light {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #3a2020;
+  border: 3px solid #1c2733;
+}
+#lights .light.on { background: #ff2d2d; box-shadow: 0 0 22px #ff2d2d; }
+#lights.go .light { background: #37d67a; box-shadow: 0 0 22px #37d67a; }
+
+/* --- Overlays and menu ------------------------------------------------- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 12, 18, 0.62);
+}
+
+.menu-card {
+  width: 880px;
+  max-height: 780px;
+  overflow-y: auto;
+  background: linear-gradient(160deg, #1d2b3a 0%, #141d29 70%);
+  border: 1px solid rgba(255, 207, 61, 0.35);
+  border-radius: 18px;
+  padding: 28px 34px;
+  text-align: center;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+}
+.menu-card.small { width: 620px; }
+
+.menu-card h1 {
+  font-size: 52px;
+  line-height: 0.95;
+  letter-spacing: 2px;
+  color: #ffcf3d;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+}
+.menu-card h2 { font-size: 38px; letter-spacing: 2px; color: #ffcf3d; }
+
+.subtitle { margin-top: 10px; font-size: 15px; color: #cfd8dc; }
+.pick-label { margin-top: 18px; font-size: 13px; letter-spacing: 3px; color: #ffcf3d; font-weight: 700; }
+
+#car-cards {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+}
+.car-card {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 14px 12px;
+  color: #f5f1e8;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.car-card:hover { border-color: rgba(255, 207, 61, 0.6); }
+.car-card.selected { border-color: #ffcf3d; background: rgba(255, 207, 61, 0.12); box-shadow: 0 0 0 2px rgba(255, 207, 61, 0.25); }
+
+.car-swatch {
+  display: block;
+  height: 64px;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+.car-shape { position: absolute; top: 50%; left: 50%; width: 74px; height: 26px; transform: translate(-50%, -50%); background: #1c2733; }
+.car-shape.dart { clip-path: polygon(100% 50%, 55% 0%, 10% 8%, 0% 50%, 10% 92%, 55% 100%); }
+.car-shape.wedge { clip-path: polygon(100% 50%, 60% 5%, 5% 12%, 0% 50%, 5% 88%, 60% 95%); }
+.car-shape.box { clip-path: polygon(92% 0%, 100% 50%, 92% 100%, 4% 100%, 0% 50%, 4% 0%); }
+
+.car-name { font-size: 22px; font-weight: 800; letter-spacing: 1px; }
+.car-tag { font-size: 12px; color: #ffcf3d; letter-spacing: 1px; }
+.car-stats { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.stat { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #cfd8dc; }
+.stat-label { width: 42px; }
+.bar { flex: 1; height: 7px; background: rgba(0, 0, 0, 0.45); border-radius: 4px; overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: 4px; }
+.car-blurb { font-size: 12.5px; line-height: 1.45; color: #d7dee3; }
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+#start-btn, #resume-btn, #again-btn {
+  margin-top: 20px;
+  background: #ffcf3d;
+  color: #1c2733;
+  border: none;
+  border-radius: 10px;
+  padding: 14px 44px;
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+#start-btn:hover, #resume-btn:hover, #again-btn:hover { background: #ffd95e; }
+.ghost-btn {
+  margin-top: 12px;
+  background: transparent;
+  color: #cfd8dc;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  padding: 9px 18px;
+  font-size: 14px;
+}
+.ghost-btn:hover { border-color: #ffcf3d; color: #ffcf3d; }
+.controls { margin-top: 16px; font-size: 13px; line-height: 1.7; color: #aeb9c2; }
+.controls b { color: #f5f1e8; }
+
+/* --- Results ------------------------------------------------------------ */
+#results-list { margin-top: 18px; text-align: left; }
+.result-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 17px;
+}
+.result-row.me { background: rgba(255, 207, 61, 0.12); border-radius: 8px; }
+.result-pos { width: 44px; font-weight: 800; color: #ffcf3d; }
+.result-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.4); }
+.result-name { flex: 1; font-weight: 700; }
+.result-time { font-variant-numeric: tabular-nums; color: #cfd8dc; }

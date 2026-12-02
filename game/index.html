@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunset Ridge Grand Prix — Crescent Coast Circuit</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="800"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-panel hud-left">
+      <div id="hud-lap" class="hud-big">LAP 1/3</div>
+      <div id="hud-pos" class="hud-mid">6th/6</div>
+    </div>
+    <div class="hud-panel hud-center">
+      <div id="hud-time" class="hud-mid">0:00.000</div>
+      <div id="hud-best" class="hud-small">BEST --:--.---</div>
+    </div>
+    <div class="hud-panel hud-right">
+      <div class="hud-speed"><span id="hud-speed">0</span><span class="hud-unit"> km/h</span></div>
+      <canvas id="minimap" width="200" height="140"></canvas>
+    </div>
+    <div id="hud-message"></div>
+  </div>
+
+  <div id="lights" class="hidden">
+    <span class="light"></span>
+    <span class="light"></span>
+    <span class="light"></span>
+  </div>
+
+  <div id="menu" class="overlay">
+    <div class="menu-card">
+      <h1>SUNSET RIDGE<br>GRAND PRIX</h1>
+      <p class="subtitle">Crescent Coast Circuit &middot; 3 laps &middot; 6 racers &middot; sunset, sea air, one hairpin</p>
+      <p class="pick-label">CHOOSE YOUR CAR</p>
+      <div id="car-cards"></div>
+      <button id="start-btn" type="button">START RACE</button>
+      <p class="controls">Drive: <b>WASD / Arrow keys</b> &middot; Brake: <b>S / &darr;</b> &middot; Pause: <b>P</b> &middot; Restart: <b>R</b> &middot; Sound: <b>M</b><br>
+      Brake early for the chevrons &mdash; the hairpin and the S-curves reward it. Grass is slow, walls scrape.</p>
+      <button id="mute-btn" type="button" class="ghost-btn">&#128266; Sound on</button>
+    </div>
+  </div>
+
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="menu-card small">
+      <h2>PAUSED</h2>
+      <p class="subtitle">Take a breath. The sunset waits.</p>
+      <button id="resume-btn" type="button">RESUME</button>
+      <button id="restart-btn" type="button" class="ghost-btn">RESTART RACE</button>
+    </div>
+  </div>
+
+  <div id="results-overlay" class="overlay hidden">
+    <div class="menu-card small">
+      <h2 id="results-title">Race over</h2>
+      <p id="results-sub" class="subtitle"></p>
+      <div id="results-list"></div>
+      <button id="again-btn" type="button">RACE AGAIN</button>
+      <button id="change-car-btn" type="button" class="ghost-btn">CHANGE CAR</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
