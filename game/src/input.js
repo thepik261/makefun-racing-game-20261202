@@ -10,6 +10,7 @@ const KEYS = {
   pause: ['KeyP', 'Escape'],
   restart: ['KeyR'],
   mute: ['KeyM'],
+  direction: ['KeyV'],
 };
 
 export class Input {
@@ -70,5 +71,9 @@ export class Input {
 
   get mutePressed() {
     return this.wasPressed(KEYS.mute);
+  }
+
+  get directionPressed() {
+    return this.wasPressed(KEYS.direction);
   }
 }

@@ -14,6 +14,7 @@
     <div class="hud-panel hud-left">
       <div id="hud-lap" class="hud-big">LAP 1/3</div>
       <div id="hud-pos" class="hud-mid">6th/6</div>
+      <div id="hud-dir" class="hud-small">FORWARD ↻</div>
     </div>
     <div class="hud-panel hud-center">
       <div id="hud-time" class="hud-mid">0:00.000</div>
@@ -24,6 +25,7 @@
       <canvas id="minimap" width="200" height="140"></canvas>
     </div>
     <div id="hud-message"></div>
+    <div id="brake-warn">⚠ BRAKE!</div>
   </div>
 
   <div id="lights" class="hidden">
@@ -31,16 +33,18 @@
     <span class="light"></span>
     <span class="light"></span>
   </div>
+  <div id="count-num" class="hidden">3</div>
 
   <div id="menu" class="overlay">
     <div class="menu-card">
       <h1>SUNSET RIDGE<br>GRAND PRIX</h1>
-      <p class="subtitle">Crescent Coast Circuit &middot; 3 laps &middot; 6 racers &middot; sunset, sea air, one hairpin</p>
+      <p id="menu-subtitle" class="subtitle">Crescent Coast Circuit &middot; 3 laps &middot; 6 racers &middot; a hairpin that punishes late braking, S-curves and a coastal sweeper</p>
       <p class="pick-label">CHOOSE YOUR CAR</p>
       <div id="car-cards"></div>
       <button id="start-btn" type="button">START RACE</button>
-      <p class="controls">Drive: <b>WASD / Arrow keys</b> &middot; Brake: <b>S / &darr;</b> &middot; Pause: <b>P</b> &middot; Restart: <b>R</b> &middot; Sound: <b>M</b><br>
-      Brake early for the chevrons &mdash; the hairpin and the S-curves reward it. Grass is slow, walls scrape.</p>
+      <button id="dir-btn" type="button" class="ghost-btn">&#8635; Direction: FORWARD &mdash; Crescent Coast</button>
+      <p class="controls">Drive: <b>WASD / Arrow keys</b> &middot; Brake: <b>S / &darr;</b> &middot; Flip direction: <b>V</b> &middot; Pause: <b>P</b> &middot; Restart: <b>R</b> &middot; Sound: <b>M</b><br>
+      Brake early for the chevrons &mdash; the hairpin and the S-curves reward it. Grass is slow, walls scrape. Reverse runs the same road backwards.</p>
       <button id="mute-btn" type="button" class="ghost-btn">&#128266; Sound on</button>
     </div>
   </div>

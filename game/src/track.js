@@ -37,7 +37,12 @@ function catmullRom(p0, p1, p2, p3, t) {
 }
 
 export class Track {
-  constructor() {
+  // `reversed` runs the same circuit backwards: the hairpin, the
+  // S-curves and the coastal sweeper all arrive in the opposite order,
+  // so the same road plays like a second track. The samples are simply
+  // walked the other way round; every lookup derives from them.
+  constructor(reversed = false) {
+    this.reversed = reversed;
     const pts = TRACK_CONTROL_POINTS;
     const n = pts.length;
     this.samples = [];
@@ -50,6 +55,7 @@ export class Track {
         this.samples.push(catmullRom(p0, p1, p2, p3, s / TRACK_SAMPLES_PER_SEGMENT));
       }
     }
+    if (reversed) this.samples.reverse();
     // Cumulative distance along the loop, plus a tangent per sample.
     this.cum = [0];
     for (let i = 1; i <= this.samples.length; i++) {
@@ -166,11 +172,11 @@ export class Track {
       } else if (sharp && inCorner) {
         if (Math.abs(turn) > Math.abs(peak)) peak = turn;
       } else if (!sharp && inCorner) {
-        corners.push({ start, end: d, peak, direction });
+        corners.push({ start, end: d, peak, direction, sharp: Math.abs(peak) > 0.45 });
         inCorner = false;
       }
     }
-    if (inCorner) corners.push({ start, end: this.length, peak, direction });
+    if (inCorner) corners.push({ start, end: this.length, peak, direction, sharp: Math.abs(peak) > 0.45 });
     return corners;
   }
 

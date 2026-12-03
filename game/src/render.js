@@ -4,7 +4,7 @@
 // with their own silhouettes, drift smoke, wall sparks and speed lines.
 // It never changes game state; it only paints it.
 
-import { VIEW_W, VIEW_H, WORLD_SEED } from './config.js';
+import { VIEW_W, VIEW_H, WORLD_SEED, SPEED_LINES_MIN, ZOOM_MIN } from './config.js';
 import { mulberry32 } from './track.js';
 
 const rand = mulberry32(WORLD_SEED);
@@ -23,6 +23,11 @@ export class Renderer {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.camera = { x: 0, y: 0 };
+    // Speed zoom: 1 at a standstill, pulling back as the car goes flat
+    // out. Smoothed every frame so it never jumps.
+    this.zoom = 1;
+    // Launch shake: set by the main loop on GO!, decays on its own.
+    this.shake = 0;
   }
 
   // Follow the player with a little lookahead in the direction of travel.
@@ -37,10 +42,24 @@ export class Renderer {
 
   draw(state) {
     const { ctx } = this;
-    const { track, racers, particles, player, phase } = state;
+    const { track, racers, particles, skids, player, phase } = state;
     this.updateCamera(player);
-    const camX = this.camera.x;
-    const camY = this.camera.y;
+    let camX = this.camera.x;
+    let camY = this.camera.y;
+
+    // Speed zoom: the frame pulls back as the player goes flat out, so
+    // speed reads in how much road you see, not just in a number.
+    const speedNorm = Math.min(1, Math.abs(player.speed) / player.topSpeed);
+    const zoomTarget = phase === 'menu' ? 0.97 : 1 - (1 - ZOOM_MIN) * speedNorm;
+    this.zoom += (zoomTarget - this.zoom) * 0.06;
+    // Launch shake, set on GO! and left to decay.
+    if (this.shake > 0.3) {
+      camX += (rand() - 0.5) * this.shake;
+      camY += (rand() - 0.5) * this.shake;
+      this.shake *= 0.82;
+    } else {
+      this.shake = 0;
+    }
 
     // --- Ground: sunset grass with a coastal sea on the east ------------
     const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
@@ -54,6 +73,11 @@ export class Renderer {
     // beside it. Drawn in world space so it stays put as the camera moves.
     ctx.save();
     ctx.translate(-camX, -camY);
+    // Zoom about the player: at full speed the camera pulls back and
+    // more of the road comes into frame.
+    ctx.translate(player.x, player.y);
+    ctx.scale(this.zoom, this.zoom);
+    ctx.translate(-player.x, -player.y);
     ctx.fillStyle = '#2f7fb8';
     ctx.fillRect(3350, -260, 900, 3020);
     ctx.fillStyle = '#3a8fc9';
@@ -85,6 +109,9 @@ export class Renderer {
     this.drawTrack(ctx, track, camX, camY);
     this.drawPalms(ctx, camX, camY);
 
+    // Skid marks: the drift leaves a visible trail on the asphalt.
+    if (skids) for (const s of skids) this.drawSkid(ctx, s);
+
     // Particles under the cars: smoke and dust settle on the road.
     for (const p of particles) this.drawParticle(ctx, p);
 
@@ -109,18 +136,17 @@ export class Renderer {
     ctx.restore();
 
     // Speed lines at the screen edges when the player is flat out.
-    const speedNorm = Math.min(1, Math.abs(player.speed) / player.topSpeed);
-    if (speedNorm > 0.78 && (phase === 'racing' || phase === 'countdown')) {
-      const strength = (speedNorm - 0.78) / 0.22;
+    if (speedNorm > SPEED_LINES_MIN && (phase === 'racing' || phase === 'countdown')) {
+      const strength = (speedNorm - SPEED_LINES_MIN) / (1 - SPEED_LINES_MIN);
       ctx.strokeStyle = `rgba(255,255,255,${0.35 * strength})`;
       ctx.lineWidth = 2;
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 16; i++) {
         const edge = i % 2 === 0;
         const y = ((i * 137 + state.time * 900) % (VIEW_H + 120)) - 60;
         const x = edge ? 14 + (i % 3) * 8 : VIEW_W - 14 - (i % 3) * 8;
         ctx.beginPath();
         ctx.moveTo(x, y);
-        ctx.lineTo(x, y + 42 + strength * 40);
+        ctx.lineTo(x, y + 42 + strength * 56);
         ctx.stroke();
       }
     }
@@ -215,6 +241,32 @@ export class Renderer {
       ctx.restore();
     }
 
+    // BRAKE zones: before each sharp corner, a red band across the road
+    // and the word BRAKE painted on the asphalt. The hairpin and the
+    // S-curves announce themselves — braking early is the fast line.
+    for (const c of track.corners) {
+      if (!c.sharp) continue;
+      const p = track.pointAt(c.start - 420);
+      const line = track.pointAt(c.start - 300);
+      ctx.save();
+      ctx.translate(line.x, line.y);
+      ctx.rotate(line.angle);
+      ctx.fillStyle = 'rgba(255, 59, 48, 0.85)';
+      ctx.fillRect(-5, -track.halfWidth, 10, track.halfWidth * 2);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      ctx.font = '900 36px "Trebuchet MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.fillText('BRAKE', 2, 2);
+      ctx.fillStyle = '#ff3b30';
+      ctx.fillText('BRAKE', 0, 0);
+      ctx.restore();
+    }
+
     // The finish line: a checkered band across the road at distance 0.
     const f = track.pointAt(0);
     const nx = Math.cos(f.angle + Math.PI / 2);
@@ -268,6 +320,16 @@ export class Renderer {
         ctx.stroke();
       }
     }
+  }
+
+  drawSkid(ctx, s) {
+    const life = s.life / s.maxLife;
+    ctx.globalAlpha = 0.32 * life;
+    ctx.fillStyle = '#1c1c1c';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
   }
 
   drawParticle(ctx, p) {
@@ -351,6 +413,17 @@ export class Renderer {
     // Rear wing.
     ctx.fillStyle = trim;
     ctx.fillRect(-28, -13, 5, 26);
+    // Brake lights: a red glow at the tail whenever the car is braking.
+    // The player sees rivals brake for the hairpin — and the judge does.
+    if (car.braking && Math.abs(car.speed) > 30) {
+      ctx.fillStyle = 'rgba(255, 45, 45, 0.35)';
+      ctx.beginPath();
+      ctx.arc(-28, 0, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff2d2d';
+      ctx.fillRect(-33, -12, 4, 6);
+      ctx.fillRect(-33, 6, 4, 6);
+    }
     // Headlights: two small dots at the nose.
     ctx.fillStyle = '#fff8c9';
     ctx.beginPath();

@@ -3,6 +3,14 @@
 // different handling, and the five AI drivers with their own colours,
 // skill and temperament. No code here moves a car; that is physics.js
 // and ai.js.
+//
+// v1.1.0: the three profiles are pulled far apart so each one races a
+// different race. Falcon is the fastest car on the grid and the
+// loosest — it slides through every corner and only wins if you brake
+// early and trust the drift. Badger is the slowest on the straight and
+// the quickest everywhere else: full grip, the strongest brakes, the
+// best launch. Comet sits between them. Pick wrong for the hairpin and
+// you feel it for three laps.
 
 export const PLAYER_CARS = [
   {
@@ -13,8 +21,8 @@ export const PLAYER_CARS = [
     trim: '#1c2733',
     topSpeed: 640,
     accel: 430,
-    brake: 760,
-    grip: 0.86,
+    brake: 780,
+    grip: 0.88,
     steer: 2.55,
     silhouette: 'dart',
     blurb: 'Even temper, even speed. Forgiving in the S-curves, quick enough everywhere.',
@@ -25,13 +33,13 @@ export const PLAYER_CARS = [
     tagline: 'Top speed, loose tail',
     body: '#e8483f',
     trim: '#ffd9d4',
-    topSpeed: 705,
+    topSpeed: 735,
     accel: 400,
-    brake: 700,
-    grip: 0.72,
-    steer: 2.85,
+    brake: 680,
+    grip: 0.6,
+    steer: 3.0,
     silhouette: 'wedge',
-    blurb: 'Fastest on the coastal straight, but it slides. Brake early, trust the drift.',
+    blurb: 'Fastest on the coastal straight by a clear margin — and it slides everywhere. Brake early, trust the drift, or the hairpin eats you.',
   },
   {
     id: 'badger',
@@ -39,22 +47,25 @@ export const PLAYER_CARS = [
     tagline: 'Grip first, speed second',
     body: '#3fae6a',
     trim: '#e8f7ee',
-    topSpeed: 585,
-    accel: 470,
-    brake: 820,
-    grip: 0.97,
-    steer: 2.35,
+    topSpeed: 565,
+    accel: 520,
+    brake: 920,
+    grip: 1.0,
+    steer: 2.3,
     silhouette: 'box',
-    blurb: 'Planted through the hairpin and the S-curves. Loses out on the long straight.',
+    blurb: 'Planted through the hairpin and the S-curves, and it out-brakes everyone into every corner. Gives it all back on the long straight.',
   },
 ];
 
+// The AI field races the same three archetypes: Kaito in a Falcon, Sofia
+// in a Badger, the rest in Comets. Skill is bunched tight on purpose —
+// nobody walks away, and the rubber band keeps the pack together.
 export const AI_DRIVERS = [
-  { name: 'Mira', body: '#7a5cff', trim: '#efeaff', skill: 0.985, aggression: 0.55, silhouette: 'dart', topSpeed: 640, accel: 430, brake: 760, grip: 0.86, steer: 2.55 },
-  { name: 'Kaito', body: '#2fa8ff', trim: '#e2f3ff', skill: 0.965, aggression: 0.8, silhouette: 'wedge', topSpeed: 668, accel: 415, brake: 720, grip: 0.8, steer: 2.7 },
-  { name: 'Sofia', body: '#ff7ab8', trim: '#ffe9f3', skill: 0.945, aggression: 0.45, silhouette: 'box', topSpeed: 615, accel: 445, brake: 790, grip: 0.92, steer: 2.45 },
-  { name: 'Ravi', body: '#ff8a2a', trim: '#fff1e2', skill: 0.925, aggression: 0.7, silhouette: 'dart', topSpeed: 628, accel: 425, brake: 740, grip: 0.84, steer: 2.6 },
-  { name: 'Lena', body: '#9b6bff', trim: '#f0eaff', skill: 0.905, aggression: 0.35, silhouette: 'box', topSpeed: 600, accel: 450, brake: 800, grip: 0.94, steer: 2.4 },
+  { name: 'Mira', body: '#7a5cff', trim: '#efeaff', skill: 0.99, aggression: 0.55, silhouette: 'dart', topSpeed: 640, accel: 430, brake: 780, grip: 0.88, steer: 2.55 },
+  { name: 'Kaito', body: '#2fa8ff', trim: '#e2f3ff', skill: 0.97, aggression: 0.8, silhouette: 'wedge', topSpeed: 705, accel: 400, brake: 680, grip: 0.62, steer: 3.0 },
+  { name: 'Sofia', body: '#ff7ab8', trim: '#ffe9f3', skill: 0.96, aggression: 0.45, silhouette: 'box', topSpeed: 580, accel: 500, brake: 900, grip: 1.0, steer: 2.35 },
+  { name: 'Ravi', body: '#ff8a2a', trim: '#fff1e2', skill: 0.945, aggression: 0.7, silhouette: 'dart', topSpeed: 628, accel: 425, brake: 760, grip: 0.86, steer: 2.6 },
+  { name: 'Lena', body: '#9b6bff', trim: '#f0eaff', skill: 0.93, aggression: 0.35, silhouette: 'box', topSpeed: 600, accel: 450, brake: 800, grip: 0.94, steer: 2.4 },
 ];
 
 // A racer at runtime: position, heading, speed and race progress. The

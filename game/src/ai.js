@@ -3,7 +3,12 @@
 // non-player car. Each driver follows the racing line, brakes for the
 // corner ahead, and rubber-bands gently so the field stays close.
 
-import { RUBBER_BAND_AHEAD, RUBBER_BAND_BEHIND } from './config.js';
+import {
+  RUBBER_BAND_AHEAD,
+  RUBBER_BAND_BEHIND,
+  RUBBER_BAND_AHEAD_FACTOR,
+  RUBBER_BAND_BEHIND_FACTOR,
+} from './config.js';
 
 // Steer a car toward a point `ahead` px up the racing line. Shared by
 // the racing AI and by finished cars cruising past the line.
@@ -24,8 +29,11 @@ export function updateAI(car, track, playerProgress, dt, rand) {
 
   // Brake for the corner ahead: the sharper the turn, the slower the
   // corner speed. Skilled drivers brake later and carry more speed.
+  // v1.1.0: the hairpin and the S-curves are sharp enough that the
+  // corner speed drops hard — an AI that brakes late runs wide onto
+  // the grass, just like the player does.
   const turnAhead = track.curvatureAhead(car.lastAlong, 320);
-  const cornerSpeed = 640 - Math.min(1, Math.abs(turnAhead) / 0.9) * 430;
+  const cornerSpeed = 660 - Math.min(1, Math.abs(turnAhead) / 0.9) * 460;
   const skillTop = car.topSpeed * car.skill * (car.paceFactor || 1);
   const targetSpeed = Math.min(skillTop, cornerSpeed * (0.82 + car.skill * 0.18));
 
@@ -42,15 +50,16 @@ export function updateAI(car, track, playerProgress, dt, rand) {
   void dt;
 }
 
-// Gentle rubber-banding: a car far ahead of the player eases off, one far
+// Rubber-banding: a car far ahead of the player eases off, one far
 // behind finds a little extra pace. The field stays close for a whole
-// race without ever feeling scripted.
+// race without ever feeling scripted. v1.1.0 tightened the window and
+// strengthened the pull so the pack never strings out.
 export function applyRubberBand(car, playerProgress) {
   const gap = car.progress - playerProgress;
   if (gap > RUBBER_BAND_AHEAD) {
-    car.paceFactor = 0.96;
+    car.paceFactor = RUBBER_BAND_AHEAD_FACTOR;
   } else if (gap < -RUBBER_BAND_BEHIND) {
-    car.paceFactor = 1.05;
+    car.paceFactor = RUBBER_BAND_BEHIND_FACTOR;
   } else {
     car.paceFactor = 1;
   }

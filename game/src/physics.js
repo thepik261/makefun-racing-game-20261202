@@ -4,7 +4,7 @@
 // velocity follows the nose, grass that drags, walls that scrape. It
 // knows nothing about rendering, input devices or the race rules.
 
-import { GRASS_MAX_FACTOR, WALL_SCRAPE_FACTOR } from './config.js';
+import { GRASS_MAX_FACTOR, GRASS_DRAG, WALL_SCRAPE_FACTOR } from './config.js';
 
 // Advance `car` by dt seconds. `track` supplies the road. Returns a small
 // event bag the main loop turns into particles and sound.
@@ -44,9 +44,14 @@ export function stepCar(car, dt, track) {
   const vx = Math.cos(car.angle) * car.speed;
   const vy = Math.sin(car.angle) * car.speed;
   // Keep the previous velocity direction: grip blends old and new.
+  // The blend rate is grip itself, so a loose car (Falcon, grip 0.60)
+  // takes ~0.22 s for its velocity to catch its nose and genuinely
+  // slides through a hard corner, while a planted car (Badger, 1.00)
+  // follows in ~0.09 s and barely slips. That slide is what the drift
+  // smoke and skid marks below read.
   const px = car._vx ?? vx;
   const py = car._vy ?? vy;
-  const blend = Math.min(1, def.grip * 6.5 * dt + 0.25);
+  const blend = Math.min(1, Math.max(0.02, (def.grip * 16.4 - 5.3) * dt));
   const nvx = px + (vx - px) * blend;
   const nvy = py + (vy - py) * blend;
   car._vx = nvx;
@@ -75,7 +80,7 @@ export function stepCar(car, dt, track) {
       car._vy *= k;
       car.speed *= k;
     }
-    car.speed -= car.speed * 0.55 * dt;
+    car.speed -= car.speed * GRASS_DRAG * dt;
   }
   const wallLimit = track.halfWidth + 14;
   if (near.dist > wallLimit) {

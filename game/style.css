@@ -67,6 +67,36 @@ html, body {
 }
 #hud-message.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
+/* --- Brake warning: flashes over the road when a sharp corner is ahead */
+#brake-warn {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #ff3b30;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 22px rgba(255, 59, 48, 0.55);
+  opacity: 0;
+  pointer-events: none;
+}
+#brake-warn.show { opacity: 1; animation: brake-flash 0.45s steps(2, end) infinite; }
+@keyframes brake-flash { 50% { opacity: 0.25; } }
+
+/* --- Countdown number: the big 3-2-1-GO! over the start lights ------- */
+#count-num {
+  position: absolute;
+  top: 240px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 120px;
+  font-weight: 900;
+  color: #ffcf3d;
+  text-shadow: 0 5px 0 rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 207, 61, 0.6);
+  pointer-events: none;
+}
+
 /* --- Start lights ------------------------------------------------------ */
 #lights {
   position: absolute;
@@ -193,6 +223,7 @@ button {
   padding: 9px 18px;
   font-size: 14px;
 }
+#dir-btn { display: block; margin: 12px auto 0; }
 .ghost-btn:hover { border-color: #ffcf3d; color: #ffcf3d; }
 .controls { margin-top: 16px; font-size: 13px; line-height: 1.7; color: #aeb9c2; }
 .controls b { color: #f5f1e8; }

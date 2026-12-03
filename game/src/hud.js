@@ -3,7 +3,7 @@
 // position, speed, race timer, best lap and the minimap. It reads the
 // race state and writes DOM nodes; it never moves a car.
 
-import { KMH_PER_PXS, TOTAL_LAPS } from './config.js';
+import { KMH_PER_PXS, TOTAL_LAPS, BRAKE_WARN_TURN, BRAKE_WARN_SPEED } from './config.js';
 
 export class Hud {
   constructor(track) {
@@ -14,6 +14,8 @@ export class Hud {
     this.timeEl = document.getElementById('hud-time');
     this.bestEl = document.getElementById('hud-best');
     this.msgEl = document.getElementById('hud-message');
+    this.brakeEl = document.getElementById('brake-warn');
+    this.dirEl = document.getElementById('hud-dir');
     this.mapCanvas = document.getElementById('minimap');
     this.mapCtx = this.mapCanvas.getContext('2d');
     this.lastMessage = '';
@@ -44,6 +46,17 @@ export class Hud {
     this.speedEl.textContent = `${Math.round(Math.abs(player.speed) * KMH_PER_PXS)}`;
     this.timeEl.textContent = Hud.formatTime(raceTimeMs);
     this.bestEl.textContent = `BEST ${Hud.formatTime(player.bestLapTime)}`;
+    if (this.dirEl) this.dirEl.textContent = this.track.reversed ? 'REVERSE ↺' : 'FORWARD ↻';
+    // BRAKE! warning: a sharp corner lies ahead and the player is still
+    // carrying too much speed for it. Braking early is the fast line.
+    if (this.brakeEl) {
+      const turn = this.track.curvatureAhead(player.lastAlong, 300);
+      const warn =
+        state.phase === 'racing' &&
+        Math.abs(turn) > BRAKE_WARN_TURN &&
+        Math.abs(player.speed) > BRAKE_WARN_SPEED;
+      this.brakeEl.classList.toggle('show', warn);
+    }
     this.drawMinimap(state);
   }
 

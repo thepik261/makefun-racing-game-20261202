@@ -11,6 +11,7 @@ import {
   COUNTDOWN_MS,
   DRIFT_SMOKE_RATE,
   MAX_PARTICLES,
+  SKID_MAX,
   WORLD_SEED,
 } from './config.js';
 import { Track, mulberry32 } from './track.js';
@@ -26,7 +27,11 @@ const rand = mulberry32(WORLD_SEED + 7);
 
 export class Game {
   constructor() {
-    this.track = new Track();
+    // Direction first: the track is built from it, and the toggle
+    // rebuilds it. Forward runs the hairpin onto the start straight;
+    // reverse runs the same road backwards, a second race on one map.
+    this.reversed = false;
+    this.track = new Track(this.reversed);
     this.canvas = document.getElementById('game');
     this.canvas.width = VIEW_W;
     this.canvas.height = VIEW_H;
@@ -43,6 +48,7 @@ export class Game {
     this.racers = [];
     this.player = null;
     this.particles = [];
+    this.skids = [];
     this.raceOverAt = 0;
     this._lastFrame = 0;
     this._raf = 0;
@@ -71,9 +77,10 @@ export class Game {
         <span class="car-name">${car.name}</span>
         <span class="car-tag">${car.tagline}</span>
         <span class="car-stats">
-          ${bars({ label: 'SPEED', v: car.topSpeed }, 720)}
+          ${bars({ label: 'SPEED', v: car.topSpeed }, 760)}
           ${bars({ label: 'GRIP', v: car.grip }, 1)}
-          ${bars({ label: 'ACCEL', v: car.accel }, 500)}
+          ${bars({ label: 'ACCEL', v: car.accel }, 560)}
+          ${bars({ label: 'BRAKE', v: car.brake }, 1000)}
         </span>
         <span class="car-blurb">${car.blurb}</span>`;
       card.addEventListener('click', () => {
@@ -90,9 +97,28 @@ export class Game {
       this.audio.ensure();
       this.startRace();
     });
+    document.getElementById('dir-btn').addEventListener('click', () => {
+      this.audio.ensure();
+      this.toggleDirection();
+    });
     document.getElementById('mute-btn').addEventListener('click', () => {
       this.toggleMute();
     });
+  }
+
+  // Flip the circuit: same road, opposite direction, corners arriving
+  // in reverse order. The track, the HUD minimap and the menu all
+  // follow the new direction at once.
+  toggleDirection() {
+    this.reversed = !this.reversed;
+    this.track = new Track(this.reversed);
+    this.hud.track = this.track;
+    document.getElementById('dir-btn').textContent = this.reversed
+      ? '↻ Direction: REVERSE — same road, backwards'
+      : '↻ Direction: FORWARD — Crescent Coast';
+    document.getElementById('menu-subtitle').textContent = this.reversed
+      ? 'Crescent Coast Circuit · REVERSE · 3 laps · 6 racers · the hairpin is now the first corner'
+      : 'Crescent Coast Circuit · 3 laps · 6 racers · a hairpin that punishes late braking, S-curves and a coastal sweeper';
   }
 
   bindOverlays() {
@@ -154,6 +180,7 @@ export class Game {
     });
     this.player = this.racers[this.racers.length - 1];
     this.particles = [];
+    this.skids = [];
     this.raceTimeMs = 0;
     this.countdownMs = 0;
     this.lastLight = -1;
@@ -162,6 +189,9 @@ export class Game {
     this.renderer.camera.x = this.player.x - VIEW_W / 2;
     this.renderer.camera.y = this.player.y - VIEW_H / 2;
     this.updateLights(0);
+    const countNum = document.getElementById('count-num');
+    countNum.textContent = '3';
+    countNum.classList.remove('hidden');
     document.getElementById('lights').classList.remove('hidden');
   }
 
@@ -184,6 +214,7 @@ export class Game {
     this._lastFrame = timestamp;
     this.time += dt;
     if (this.input.mutePressed) this.toggleMute();
+    if (this.phase === 'menu' && this.input.directionPressed) this.toggleDirection();
     if (this.phase === 'countdown') this.tickCountdown(dt);
     if (this.phase === 'racing') this.tickRace(dt);
     if (this.phase === 'paused' && this.input.pausePressed) {
@@ -210,11 +241,18 @@ export class Game {
       this.lastLight = step;
     }
     this.updateLights(step + 1);
+    // The big number sells the start: 3, 2, 1, then GO! with a shake.
+    document.getElementById('count-num').textContent = String(3 - step);
     if (this.countdownMs >= COUNTDOWN_MS) {
       this.phase = 'racing';
       this.updateLights(4);
       this.audio.countdownBeep(true);
-      setTimeout(() => document.getElementById('lights').classList.add('hidden'), 700);
+      this.renderer.shake = 7;
+      document.getElementById('count-num').textContent = 'GO!';
+      setTimeout(() => {
+        document.getElementById('lights').classList.add('hidden');
+        document.getElementById('count-num').classList.add('hidden');
+      }, 700);
       for (const car of this.racers) car.lapStartTime = 0;
       this.hud.showMessage('GO!', 900);
     }
@@ -255,6 +293,9 @@ export class Game {
       const before = car.progress;
       const events = stepCar(car, dt, this.track);
       this.handleCarEvents(car, events, dt);
+      // A drifting car leaves skid marks: two rear-wheel trails that
+      // fade over a couple of seconds. The drift reads without sound.
+      if (car.drifting && !car.finished) this.addSkids(car);
       // Lap bookkeeping: a lap ends when progress crosses a whole loop.
       // Progress starts negative (the grid sits behind the line), so the
       // lap is clamped to 1 until the first full loop is done.
@@ -347,6 +388,18 @@ export class Game {
     }
   }
 
+  addSkids(car) {
+    const back = 20;
+    const bx = car.x - Math.cos(car.angle) * back;
+    const by = car.y - Math.sin(car.angle) * back;
+    const nx = Math.cos(car.angle + Math.PI / 2);
+    const ny = Math.sin(car.angle + Math.PI / 2);
+    for (const side of [-9, 9]) {
+      if (this.skids.length >= SKID_MAX) this.skids.shift();
+      this.skids.push({ x: bx + nx * side, y: by + ny * side, life: 1.4, maxLife: 1.4 });
+    }
+  }
+
   spawnDust(car) {
     this.addParticle({
       kind: 'dust',
@@ -367,6 +420,8 @@ export class Game {
       p.life -= dt;
     }
     this.particles = this.particles.filter((p) => p.life > 0);
+    for (const s of this.skids) s.life -= dt;
+    this.skids = this.skids.filter((s) => s.life > 0);
   }
 
   // --- Results --------------------------------------------------------------
@@ -379,7 +434,7 @@ export class Game {
     document.getElementById('results-title').textContent =
       pos === 1 ? '🏆 YOU WIN THE SUNSET RIDGE GRAND PRIX!' : `Race over — you finished ${Hud.ordinal(pos)}`;
     document.getElementById('results-sub').textContent =
-      `Crescent Coast Circuit · 3 laps · ${Hud.formatTime(this.player.finishTime ?? this.raceTimeMs)} · Best lap ${Hud.formatTime(this.player.bestLapTime)}`;
+      `Crescent Coast Circuit · ${this.reversed ? 'Reverse' : 'Forward'} · 3 laps · ${Hud.formatTime(this.player.finishTime ?? this.raceTimeMs)} · Best lap ${Hud.formatTime(this.player.bestLapTime)}`;
     const list = document.getElementById('results-list');
     list.innerHTML = '';
     rows.forEach((car, i) => {
@@ -409,6 +464,7 @@ export class Game {
         track: this.track,
         racers: this.racers.length ? this.racers : [this.ghostCar(pan)],
         particles: this.particles,
+        skids: this.skids,
         player: ghost,
         phase: 'menu',
         time: this.time,
@@ -419,6 +475,7 @@ export class Game {
       track: this.track,
       racers: this.racers,
       particles: this.particles,
+      skids: this.skids,
       player: this.player,
       phase: this.phase,
       time: this.time,
@@ -460,6 +517,7 @@ function applyShot(shot) {
     game.phase = 'racing';
     game._shotDrive = true;
     document.getElementById('lights').classList.add('hidden');
+    document.getElementById('count-num').classList.add('hidden');
     // Lap 2, entering the hairpin, sliding: speed high, steering hard.
     const d = game.track.corners[0] ? game.track.corners[0].start - 60 : 3000;
     const p = game.track.pointAt(d);
@@ -490,6 +548,7 @@ function applyShot(shot) {
     game.startRace();
     game.phase = 'racing';
     document.getElementById('lights').classList.add('hidden');
+    document.getElementById('count-num').classList.add('hidden');
     // Final lap, wheels on the checkered line.
     const p = game.track.pointAt(game.track.length - 26);
     game.player.x = p.x;
@@ -517,6 +576,7 @@ function applyShot(shot) {
     game.startRace();
     game.phase = 'racing';
     document.getElementById('lights').classList.add('hidden');
+    document.getElementById('count-num').classList.add('hidden');
     game.player.lap = 3;
     game.player.progress = game.track.length * 3 + 10;
     game.player.finished = true;
